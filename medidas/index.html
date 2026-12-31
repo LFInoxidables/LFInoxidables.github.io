@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" content="#f4f5f6" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#14181c" media="(prefers-color-scheme:dark)">
+<title>Conversor de medidas</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='10' width='28' height='12' rx='2' fill='%231f5f8b'/%3E%3Cpath d='M8 10v5M13 10v7M18 10v5M23 10v7' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main id="conv">
+  <h1 id="titulo">Conversor de medidas</h1>
+  <div class="campo"><label for="mm">Milímetros</label><input id="mm" inputmode="decimal" autocomplete="off" value="25.4"></div>
+  <div class="campo"><label for="cm">Centímetros</label><input id="cm" inputmode="decimal" autocomplete="off"></div>
+  <div class="campo"><label for="pul">Pulgadas</label><input id="pul" inputmode="decimal" autocomplete="off"></div>
+  <div class="campo"><label for="pie">Pies</label><input id="pie" inputmode="decimal" autocomplete="off"></div>
+  <p id="frac"></p>
+</main>
+
+<main id="entrar" hidden>
+  <div class="campo"><label for="k1">Clave</label><input id="k1" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+  <div class="campo"><label for="k2">Código</label><input id="k2" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+  <button id="abrir" class="prim">Abrir</button>
+  <p id="msg" role="status"></p>
+  <button id="otra" class="link">Elegir otra carpeta</button>
+  <input id="dirInput" type="file" webkitdirectory multiple hidden>
+</main>
+
+<div id="app" hidden>
+  <header><button id="atras" aria-label="Atrás" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="tit"></h2><button id="azar" hidden>Modo aleatorio</button><button id="cerrar">Cerrar</button></header>
+  <div id="cats"></div>
+  <div id="grid" hidden></div>
+</div>
+<div id="feed" hidden></div>
+<button id="fx" aria-label="Cerrar" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<script src="app.js"></script>
+</body>
+</html>
