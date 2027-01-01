@@ -1,43 +1,185 @@
 <!DOCTYPE html>
-<html lang="es-MX">
+<html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src data:; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0a0a0b">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<meta name="theme-color" content="#f4f5f6" media="(prefers-color-scheme:light)">
-<meta name="theme-color" content="#14181c" media="(prefers-color-scheme:dark)">
-<title>Conversor de medidas</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='10' width='28' height='12' rx='2' fill='%231f5f8b'/%3E%3Cpath d='M8 10v5M13 10v7M18 10v5M23 10v7' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="estilo.css">
+<meta name="robots" content="noindex,nofollow">
+<title>Iniciar sesión · LF Inoxidables</title>
+<link rel="icon" href="logo.webp">
+<link rel="stylesheet" href="estilo.css?v=2">
 </head>
 <body>
-<main id="conv">
-  <h1 id="titulo">Conversor de medidas</h1>
-  <div class="campo"><label for="mm">Milímetros</label><input id="mm" inputmode="decimal" autocomplete="off" value="25.4"></div>
-  <div class="campo"><label for="cm">Centímetros</label><input id="cm" inputmode="decimal" autocomplete="off"></div>
-  <div class="campo"><label for="pul">Pulgadas</label><input id="pul" inputmode="decimal" autocomplete="off"></div>
-  <div class="campo"><label for="pie">Pies</label><input id="pie" inputmode="decimal" autocomplete="off"></div>
-  <p id="frac"></p>
+
+<!-- Entrada -->
+<section id="entrada" hidden>
+  <button id="eLogo" type="button" aria-label="LF Inoxidables"><img src="logo.webp" alt="" width="132" height="132"></button>
+  <div id="eForm">
+    <h1>Iniciar sesión</h1>
+    <label class="ec" id="eUsuBox"><span>Usuario</span><input id="eUsu" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></label>
+    <label class="ec"><span id="ePasT">Contraseña</span><input id="ePas" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></label>
+    <p id="eMsg" role="alert"></p>
+    <button id="eIni" type="button">Iniciar sesión</button>
+    <button id="eCrear" class="el" type="button">Registrar cuenta</button>
+  </div>
+  <div id="eReg" hidden>
+    <h1>Registrar cuenta</h1>
+    <p id="eRegT" role="status"></p>
+    <button id="eVolver" class="el" type="button">Volver a iniciar sesión</button>
+  </div>
+</section>
+
+<!-- Galería -->
+<main id="app" hidden>
+  <div class="stick">
+  <header class="top" id="topNormal">
+    <div class="ttl"><h1>Bóveda</h1><div class="sum" id="sum"></div></div>
+    <button class="ibtn" id="bSettings" aria-label="Ajustes"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="9.5" cy="17" r="2.3"/></svg></button>
+    <button class="ibtn" id="bLock" aria-label="Cerrar la bóveda"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.2 10.5V7.6a3.8 3.8 0 0 1 7.6 0v2.9"/><path d="M12 14.5v2"/></svg></button>
+  </header>
+  <header class="top" id="topCat" hidden>
+    <button class="ibtn" id="bBack" aria-label="Volver a las categorías"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="ttl"><h1 id="catTitle"></h1><div class="sum" id="catSum"></div></div>
+    <button class="ibtn" id="bSelect" aria-label="Seleccionar"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/></svg></button>
+    <button class="ibtn" id="bLockCat" aria-label="Cerrar la bóveda"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.2 10.5V7.6a3.8 3.8 0 0 1 7.6 0v2.9"/><path d="M12 14.5v2"/></svg></button>
+    <button class="ibtn" id="bCatMore" aria-label="Opciones de la categoría"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="18.5" r="1.4" fill="currentColor"/></svg></button>
+  </header>
+  <header class="top" id="topSel" hidden>
+    <button class="ibtn" id="bSelX" aria-label="Terminar selección"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="ttl"><h1 id="selCount" style="font-size:22px">0 seleccionados</h1></div>
+    <button class="link" id="bSelAll" style="margin-right:6px">Todo</button>
+  </header>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Secciones"><button role="tab" data-tab="fotos" aria-selected="true">Fotos y videos</button><button role="tab" data-tab="notas" aria-selected="false">Notas</button></div>
+  <div class="cats" id="cats" hidden></div>
+  <div class="catbar" id="catBar" hidden><button class="shuf" id="bShuffle"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h3.5c2.2 0 3.3 1.1 4.5 3.2l1.6 2.9c1.1 2 2.3 3.4 4.6 3.4H20M4 17h3.5c1.4 0 2.4-.5 3.2-1.4M14.2 8.4c.8-.9 1.9-1.4 3.3-1.4H20M17.5 4.5 20 7l-2.5 2.5M17.5 14 20 16.5 17.5 19"/></svg>Modo aleatorio</button></div>
+  <div class="coverbar" id="coverBar" hidden><span>Toca la foto o video que quieres de portada</span><button class="link" id="coverX">Cancelar</button></div>
+  </div>
+  <div class="banner" id="banner" hidden>
+    <p id="bannerText"></p>
+    <button class="btn primary" id="bannerGo">Respaldar</button>
+  </div>
+  <div id="grid"></div>
+  <div class="empty" id="empty" hidden>
+    <div class="dialmini"></div>
+    <h2 id="emptyT">Tu bóveda está vacía</h2>
+    <p id="emptyP">Toca el botón + para agregar fotos y videos. Se cifran aquí mismo y se guardan en tu carpeta.</p>
+  </div>
+  <div id="notesView" hidden>
+    <div class="nsearch" id="nSearchBox"><input class="inp" id="nSearch" type="search" placeholder="Buscar en tus notas" autocomplete="off" spellcheck="false"></div>
+    <div id="notesList"></div>
+    <div class="empty" id="notesEmpty" hidden><div class="dialmini"></div><h2 id="nEmptyT">Sin notas todavía</h2><p id="nEmptyP">Toca + para escribir una. Se guardan cifradas, igual que tus fotos.</p></div>
+  </div>
+  <button class="fab" id="fab" aria-label="Agregar fotos y videos"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <div class="selbar" id="selbar" hidden>
+    <button class="btn" id="selSave"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>Sacar copia</button>
+    <button class="btn" id="selMove"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M10 13.2h6M13.5 10.7l2.5 2.5-2.5 2.5"/></svg>Mover</button>
+    <button class="btn danger" id="selDel"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></svg>Borrar</button>
+  </div>
 </main>
 
-<main id="entrar" hidden>
-  <div class="campo"><label for="k1">Clave</label><input id="k1" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-  <div class="campo"><label for="k2">Código</label><input id="k2" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-  <button id="abrir" class="prim">Abrir</button>
-  <p id="msg" role="status"></p>
-  <button id="otra" class="link">Elegir otra carpeta</button>
-  <input id="dirInput" type="file" webkitdirectory multiple hidden>
-</main>
-
-<div id="app" hidden>
-  <header><button id="atras" aria-label="Atrás" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="tit"></h2><button id="azar" hidden>Modo aleatorio</button><button id="cerrar">Cerrar</button></header>
-  <div id="cats"></div>
-  <div id="grid" hidden></div>
+<!-- Visor -->
+<div id="viewer" hidden>
+  <div class="vstage" id="vstage"></div>
+  <div class="vbar">
+    <button class="ibtn" id="vBack" aria-label="Volver a la galería"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="vtitle"><b id="vDate"></b><span id="vName"></span></div>
+    <button class="ibtn" id="vInfo" aria-label="Detalles"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.7v.1"/></svg></button>
+    <button class="ibtn" id="vMove" aria-label="Mover a una categoría"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M10 13.2h6M13.5 10.7l2.5 2.5-2.5 2.5"/></svg></button>
+    <button class="ibtn" id="vSave" aria-label="Sacar una copia al celular"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></button>
+    <button class="ibtn" id="vDel" aria-label="Borrar"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></svg></button>
+  </div>
 </div>
-<div id="feed" hidden></div>
-<button id="fx" aria-label="Cerrar" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-<script src="app.js"></script>
+
+<!-- Editor de notas -->
+<section id="noteEd" hidden>
+  <header class="top">
+    <button class="ibtn" id="nBack" aria-label="Volver a las notas"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="ttl"></div>
+    <span class="nstat" id="nStat" role="status"></span>
+    <button class="ibtn" id="nDel" aria-label="Borrar nota"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></svg></button>
+  </header>
+  <div class="nbody" id="nScroll">
+    <input id="nTitle" placeholder="Título" maxlength="200" autocomplete="off" autocapitalize="sentences" enterkeyhint="next">
+    <p id="nDate"></p>
+    <textarea id="nBody" placeholder="Escribe aquí…" autocapitalize="sentences" rows="8"></textarea>
+  </div>
+</section>
+
+<!-- Ajustes -->
+<section id="settings" hidden>
+  <header class="top">
+    <button class="ibtn" id="sBack" aria-label="Volver"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="ttl"><h1>Ajustes</h1></div>
+  </header>
+  <div class="sgroup">
+    <h2>Organizar</h2>
+    <div class="rows">
+      <button class="row go" id="sDups"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="11" height="11" rx="2"/><path d="M8.5 4.5h9a2 2 0 0 1 2 2v9"/></svg><span class="t">Buscar repetidos<small>Fotos y videos iguales o muy parecidos</small></span></button>
+    </div>
+    <p class="sexpl">Para crear, cambiar de nombre o borrar categorías, usa la fila de categorías de la galería: toca «+ Categoría», o toca dos veces una categoría para ver sus opciones.</p>
+  </div>
+  <div class="sgroup">
+    <h2>Respaldo</h2>
+    <div class="rows">
+      <div class="row"><div class="t">Guardado en tu carpeta<small id="sLastBk"></small></div></div>
+      <button class="row go" id="sBackup"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1"/><path d="M5 9v10.5h14V9M10 13h4"/></svg><span class="t">Crear respaldo cifrado<small>Un solo archivo que puedes guardar donde quieras</small></span></button>
+      <button class="row go" id="sVerify"><svg class="i" viewBox="0 0 24 24"><path d="M12 3.5 5 6.3v5.3c0 4.3 3 7.6 7 8.9 4-1.3 7-4.6 7-8.9V6.3z"/><path d="M8.8 12.2l2.2 2.2 4.3-4.6"/></svg><span class="t">Verificar un respaldo<small>Revisa que todo se pueda recuperar</small></span></button>
+      <button class="row go" id="sRestore"><svg class="i" viewBox="0 0 24 24"><path d="M12 20V9M7 13.5l5-5 5 5M5 4h14"/></svg><span class="t">Restaurar desde un respaldo<small>Agrega lo que falte; no borra nada</small></span></button>
+    </div>
+    <p class="sexpl">El respaldo va cifrado con tu clave de respaldo y tu código. Puedes guardarlo en tu computadora, en una USB o en la nube: sin las dos cosas nadie lo puede abrir.</p>
+  </div>
+  <div class="sgroup">
+    <h2>Seguridad</h2>
+    <div class="rows">
+      <button class="row go" id="sCode"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11h1M12 11h0M15.5 11h0M8.5 14.5h0M12 14.5h0M15.5 14.5h0M8.5 18h0M12 18h0M15.5 18h0"/></svg><span class="t"><span id="sCodeT">Cambiar código</span><small>El que va junto con tu clave de respaldo</small></span></button>
+      <button class="row go" id="sRk"><svg class="i" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H21M17.5 12v3M20.5 12v2"/></svg><span class="t">Cambiar clave de respaldo<small>La de Proton Pass que cifra tus respaldos</small></span></button>
+      <div class="row" style="display:block"><div class="t">Cerrar sola si no la usas en
+        <div class="seg" id="sAuto" role="group" aria-label="Cerrar por inactividad">
+          <button data-v="60">1 min</button><button data-v="180">3 min</button><button data-v="300">5 min</button>
+        </div><small style="margin-top:8px">También se cierra siempre que sales de la página.</small></div></div>
+    </div>
+  </div>
+  <div class="sgroup">
+    <h2>Espacio</h2>
+    <div class="rows">
+      <div class="row"><span class="t">Fotos y videos</span><span class="v" id="sUsed"></span></div>
+      <div class="row"><span class="t">Notas</span><span class="v" id="sNotes"></span></div>
+      <div class="row"><span class="t">Espacio que ocupa la bóveda</span><span class="v" id="sQuota"></span></div>
+    </div>
+  </div>
+  <div class="sgroup">
+    <h2>Cómo te protege</h2>
+    <div class="rows">
+      <div class="row"><span class="t">Notas<small>Cifradas igual que tus fotos, y van dentro del respaldo</small></span><span class="v">AES-256-GCM</span></div>
+      <div class="row"><span class="t">Disfraz<small>Por fuera es una página para iniciar sesión</small></span><span class="v">Activado</span></div>
+      <div class="row"><span class="t">Conexión a internet<small>La página tiene prohibido conectarse a cualquier lado</small></span><span class="v">Bloqueada</span></div>
+      <div class="row"><span class="t">Cifrado<small>Cada archivo en bloques de 4 MB</small></span><span class="v">AES-256-GCM</span></div>
+      <div class="row"><span class="t">Llave<small>Sale de tu clave de respaldo y tu código (600,000 vueltas de PBKDF2-SHA256)</small></span><span class="v">256 bits</span></div>
+      <div class="row"><span class="t">Motor de cifrado</span><span class="v" id="sEngine"></span></div>
+      <div class="row"><span class="t">Dónde se guarda</span><span class="v" id="sStore"></span></div>
+      <div class="row"><span class="t">Versión</span><span class="v" id="sVer"></span></div>
+    </div>
+  </div>
+  <div class="sgroup">
+    <div class="rows"><button class="row red" id="sWipe"><span class="t">Olvidar la carpeta en este navegador</span></button></div>
+  </div>
+</section>
+
+<section id="dups" hidden>
+  <header class="top">
+    <button class="ibtn" id="dBack" aria-label="Volver"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="ttl"><h1>Repetidos</h1></div>
+  </header>
+  <div id="dupBody"></div>
+</section>
+
+<input type="file" id="filePick" accept="image/*,video/*" multiple hidden>
+<input type="file" id="bkPick" hidden>
+<input type="file" id="dirPick" webkitdirectory multiple hidden>
+<div id="feedw" hidden><div id="fpista"></div><button id="feedX" type="button" aria-label="Cerrar">✕</button></div>
+
+<script src="app.js?v=2"></script>
 </body>
 </html>
