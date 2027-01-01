@@ -1,6 +1,6 @@
 'use strict';
 'use strict';
-const VERSION='1.7.1 web';
+const VERSION='1.7.2 web';
 const EMBED=(()=>{try{return window.top!==window}catch(e){return true}})();
 const AND=null;
 const nat=(f,v)=>{if(f==='ocupado')pantalla(v)};
@@ -376,28 +376,47 @@ $('#eVolver').addEventListener('click',()=>showLock());
 const codeNorm=t=>t.trim().replace(/[*xX]/g,'×').replace(/-/g,'−').replace(/\//g,'÷');
 const codeVar=t=>[...new Set([codeNorm(t),t.trim()])];
 const AAD_SOBRE='medidas/llave/v1';
-async function guardaSobre(raw,clave){
+/* (1.7.2) SIN CÓDIGO. El código era la clave de la calculadora; aquí la seguridad es la clave de respaldo. El formato de la carpeta
+   pide «clave + código», así que la llave se vuelve a envolver con la clave y un código FIJO y público: en la práctica, solo la
+   clave. Se hace la primera vez que se abre la carpeta (con el código, una última vez, o en un navegador que ya la recordaba).
+   Los índices que escribió la app de la calculadora no se tocan: esos siguen abriendo con la clave y su código. */
+const SIN_CODIGO='00000000';
+const abreSin=(clave,bk)=>unwrapWith(bkSecret(clave,SIN_CODIGO),bk.kdf,bk.wrap,AAD_BK);
+async function guardaSobre(raw,clave,sin){   // sin = la carpeta ya abre sin código (se recuerda con qué envoltura)
   const salt=rnd(16),w=await C.enc(await C.kek(clave,salt,ITER),raw,AAD_SOBRE);
-  await KV.set('sobre',{vaultId:S.h.vaultId,kdf:{iter:ITER,salt},wrap:w});
+  await KV.set('sobre',{vaultId:S.h.vaultId,kdf:{iter:ITER,salt},wrap:w,bk:sin?B64.enc(S.bk.kdf.salt):''});
+}
+async function quitaCodigo(raw,clave){   // true = la carpeta quedó sin código
+  if(S.ro)return false;
+  const bk=await wrapBk(raw,clave,SIN_CODIGO),p=await abreSin(clave,bk);   // se comprueba antes de guardarla
+  const ok=!!p&&p.length===raw.length&&p.every((b,i)=>b===raw[i]);if(p)p.fill(0);if(!ok)return false;
+  A.meta.bk=bk;await S.setMeta(A.meta);return true;
 }
 $('#eLogo').addEventListener('click',()=>entrar());
 async function entrar(){
   const t=$('#ePas').value;if(E.ocupada||!t||(!E.clave&&$('#eUsu').value))return;
-  E.ocupada=true;aviso('');$('#eLogo').classList.add('carga');let raw=null;
+  E.ocupada=true;aviso('');$('#eLogo').classList.add('carga');let raw=null,clave=E.clave,sin=false,sobre=false,quito=false;
   try{
-    if(!E.clave){
-      const clave=normRK(t),so=await KV.get('sobre');
+    if(!clave){
+      clave=normRK(t);const so=await KV.get('sobre');
       if(so)raw=await unwrapWith(clave,so.kdf,so.wrap,AAD_SOBRE);
       if(!raw&&rkProblem(clave)){await sleep(300);return noExiste()}
       await S.elegir();await S.leer();
-      if(!raw||so.vaultId!==S.h.vaultId){raw=null;pasoCodigo(true);E.clave=clave;$('#ePas').focus();return}   // primera vez en este dispositivo
+      if(raw&&so.vaultId!==S.h.vaultId){raw.fill(0);raw=null}
+      if(raw){
+        sin=so.bk===B64.enc(S.bk.kdf.salt);sobre=sin;
+        if(!sin){const p=await abreSin(clave,S.bk);if(p){p.fill(0);sin=true}}   // ya le quitó el código otro navegador
+      }else{raw=await abreSin(clave,S.bk);sin=!!raw}   // navegador nuevo: basta la clave
+      if(!raw){pasoCodigo(true);E.clave=clave;$('#ePas').focus();return}   // la carpeta todavía lleva código: se pide una última vez
     }else{
-      for(const c of codeVar(t)){raw=await unwrapWith(bkSecret(E.clave,c),S.bk.kdf,S.bk.wrap,AAD_BK);if(raw)break}
+      for(const c of codeVar(t)){raw=await unwrapWith(bkSecret(clave,c),S.bk.kdf,S.bk.wrap,AAD_BK);if(raw)break}
       if(!raw){$('#ePas').value='';return aviso('La contraseña o el código no coinciden.')}
-      await guardaSobre(raw,E.clave);
     }
     A.meta=await S.meta();A.key=await C.key(raw);$('#ePas').value='';E.clave=null;
+    if(!sin){try{quito=sin=await quitaCodigo(raw,clave)}catch(e){}}
+    if(!sobre)await guardaSobre(raw,clave,sin);
     await enterGallery();
+    if(quito)toast('Listo: esta carpeta ya solo pide tu clave.');
   }catch(e){A.key=null;aviso(e.message||'No se pudo abrir.')}
   finally{if(raw)raw.fill(0);E.ocupada=false;$('#eLogo').classList.remove('carga')}
 }
@@ -481,7 +500,7 @@ async function askRecoveryKey(mode,o={}){
   const isNew=mode==='new';let out=null;
   const field=(id,label)=>`<label class="field"><span>${label}</span><div class="pw"><input class="inp mono" id="${id}" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="eye" data-eye="${id}" aria-label="Mostrar clave">${ICON.eye}</button></div></label>`;
   const body=(isNew
-      ?`<p>Genera una contraseña en <b>Proton Pass</b> con letras, números y símbolos (te recomiendo 30 caracteres o más), guárdala ahí y pégala aquí.</p><p>La app no la guarda: solo la usa para cifrar tus respaldos. Para abrir un respaldo vas a necesitar esta clave y tu código.</p>`
+      ?`<p>Genera una contraseña en <b>Proton Pass</b> con letras, números y símbolos (te recomiendo 30 caracteres o más), guárdala ahí y pégala aquí.</p><p>La app no la guarda: solo la usa para cifrar tus respaldos. Para abrir tu carpeta o un respaldo solo vas a necesitar esta clave.</p>`
       :(o.lead||'<p>Pega tu clave de respaldo de Proton Pass.</p>'))
     +`<div class="frm">${field('rk1','Clave de respaldo')}${isNew?field('rk2','Pégala otra vez'):''}</div>`
     +`<p class="meter" id="rkMeter"></p>`
@@ -1549,28 +1568,28 @@ $('#sAuto').addEventListener('click',async e=>{const b=e.target.closest('button'
 $('#sBackup').addEventListener('click',()=>exportBackup());
 $('#bannerGo').addEventListener('click',()=>exportBackup());
 $('#sRestore').addEventListener('click',()=>restoreFlow());
-async function pideLlave(){   // clave + código actuales → {raw,R,code}
+async function pideLlave(){   // clave actual → {raw,R}
   const R=await askRecoveryKey('enter',{title:'Tu clave de respaldo',lead:'<p>Primero confirma que eres tú: pega tu clave de respaldo actual de Proton Pass.</p>'});if(!R||!A.key)return null;
-  let raw=null;
-  const code=await captureCode('Escribe tu código actual',async t=>{raw=await unwrapWith(bkSecret(R,t),A.meta.bk.kdf,A.meta.bk.wrap,AAD_BK);return raw?true:'La clave de respaldo o el código no coinciden.'});
-  if(code===null||!A.key){if(raw)raw.fill(0);return null}
-  return{raw,R,code};
+  let raw=await abreSin(R,A.meta.bk);
+  if(!raw){   // carpeta que todavía lleva código (no se pudo guardar sin él)
+    const code=await captureCode('Escribe tu código actual',async t=>{raw=await unwrapWith(bkSecret(R,t),A.meta.bk.kdf,A.meta.bk.wrap,AAD_BK);return raw?true:'La clave de respaldo o el código no coinciden.'});
+    if(code===null){if(raw)raw.fill(0);return null}
+  }
+  if(!A.key){raw.fill(0);return null}
+  return{raw,R};
 }
-async function cambiaLlave(k,R,code,msg){
-  if(!R||!code||!A.key){k.raw.fill(0);return}
-  A.meta.bk=await wrapBk(k.raw,R,code);await S.setMeta(A.meta);await guardaSobre(k.raw,R);k.raw.fill(0);await S.guardar();
+async function cambiaLlave(k,R,msg){
+  if(!R||!A.key){k.raw.fill(0);return}
+  if(S.ro){k.raw.fill(0);toast('No se cambió: Chrome solo puede leer la carpeta.');return}
+  A.meta.bk=await wrapBk(k.raw,R,SIN_CODIGO);await S.setMeta(A.meta);await guardaSobre(k.raw,R,true);k.raw.fill(0);await S.guardar();
   if(A.key&&!S.sucio)toast(msg);
 }
-$('#sCode').addEventListener('click',async()=>{
-  const k=await pideLlave();if(!k)return;
-  await cambiaLlave(k,k.R,await chooseNewCode('Escribe tu código nuevo'),'Código cambiado en esta carpeta. La app de la calculadora conserva el suyo.');
-});
 $('#sRk').addEventListener('click',async()=>{
   const k=await pideLlave();if(!k)return;
-  await cambiaLlave(k,await askRecoveryKey('new',{code:k.code,title:'Clave de respaldo nueva'}),k.code,'Clave cambiada en esta carpeta. La app de la calculadora conserva la suya.');
+  await cambiaLlave(k,await askRecoveryKey('new',{title:'Clave de respaldo nueva'}),'Clave cambiada en esta carpeta. La app de la calculadora conserva la suya.');
 });
 $('#sWipe').addEventListener('click',async()=>{
-  const v=await sheet({title:'¿Olvidar la carpeta aquí?',body:'<p>Este navegador deja de recordar qué carpeta usas. Tus fotos y videos <b>no se borran</b>: siguen cifrados en la carpeta.</p><p>La próxima vez tendrás que elegirla y escribir tu clave y tu código.</p>',
+  const v=await sheet({title:'¿Olvidar la carpeta aquí?',body:'<p>Este navegador deja de recordar qué carpeta usas. Tus fotos y videos <b>no se borran</b>: siguen cifrados en la carpeta.</p><p>La próxima vez tendrás que elegirla y escribir tu clave.</p>',
     actions:[{label:'Olvidar',kind:'danger',value:1},{label:'Cancelar',value:0}]});
   if(v!==1||!A.key)return;
   await S.guardar();await KV.clear();lock();
@@ -1618,7 +1637,7 @@ async function exportBackup(){
     P.close();busyEnd();if(!A.key)return;render();if(!$('#settings').hidden)fillSettings();
     const dondeTxt=AND?(res.donde==='Descargas'?'quedó guardado en Descargas':'quedó guardado donde lo elegiste'):'se está guardando en Descargas';
     const otroTxt=AND?'Ten otra copia en un lugar distinto: la nube, tu otro celular o tu computadora.':'Cópialo a otro lugar: tu computadora, una USB o la nube.';
-    const vv=await sheet({title:'Respaldo creado',body:`<p><b>${esc(res.nombre||name)}</b> (${fmtSize(blob.size)}) ${dondeTxt}.</p><p>${otroTxt} Así, si el celular se pierde o se rompe, no pierdes nada.</p><p>Se abre con tu clave de respaldo y tu código actual. Te recomiendo verificarlo cuando termine de guardarse.</p>`,actions:[{label:'Verificarlo ahora',kind:'primary',value:'v'},{label:'Después',value:0}]});
+    const vv=await sheet({title:'Respaldo creado',body:`<p><b>${esc(res.nombre||name)}</b> (${fmtSize(blob.size)}) ${dondeTxt}.</p><p>${otroTxt} Así, si el celular se pierde o se rompe, no pierdes nada.</p><p>Se abre con tu clave de respaldo. Te recomiendo verificarlo cuando termine de guardarse.</p>`,actions:[{label:'Verificarlo ahora',kind:'primary',value:'v'},{label:'Después',value:0}]});
     if(vv==='v')verifyFlow('f');
   }catch(e){P.close();busyEnd();if(A.key)await sheet({title:'No se pudo crear el respaldo',body:`<p>${esc(e.message||String(e))}</p>`,actions:[{label:'Cerrar',kind:'primary'}]})}
 }
@@ -1642,9 +1661,10 @@ async function unlockBackup(h,f,title){
   const info=`<p>Respaldo del ${esc(fmtDate(h.creado,true))} con ${plural(n,'archivo','archivos')} (${fmtSize(f.size)}).</p>`;
   const W={iv:h.llave.iv,ct:h.llave.ct};
   if(h.porClave){
-    const R=await askRecoveryKey('enter',{title,lead:info+'<p>Pega la clave de respaldo de ese respaldo. Después escribirás tu código.</p>'});
+    const R=await askRecoveryKey('enter',{title,lead:info+'<p>Pega la clave de respaldo de ese respaldo.</p>'});
     if(!R)return null;
-    let raw=null,code=null;
+    let raw=await unwrapWith(bkSecret(R,SIN_CODIGO),h.kdf,W,AAD_BK),code=null;
+    if(raw)return{raw,code:SIN_CODIGO};   // respaldo sin código; los de antes lo siguen pidiendo
     const r=await captureCode('Escribe tu código',async t=>{raw=await unwrapWith(bkSecret(R,t),h.kdf,W,AAD_BK);if(raw){code=t;return true}return 'La clave de respaldo o el código no coinciden con este respaldo.'},{sub:'El de ese respaldo.'});
     leaveCapture();
     return r===null||!raw?null:{raw,code};

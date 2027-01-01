@@ -128,12 +128,11 @@
       <button class="row go" id="sVerify"><svg class="i" viewBox="0 0 24 24"><path d="M12 3.5 5 6.3v5.3c0 4.3 3 7.6 7 8.9 4-1.3 7-4.6 7-8.9V6.3z"/><path d="M8.8 12.2l2.2 2.2 4.3-4.6"/></svg><span class="t">Verificar un respaldo<small>Revisa que todo se pueda recuperar</small></span></button>
       <button class="row go" id="sRestore"><svg class="i" viewBox="0 0 24 24"><path d="M12 20V9M7 13.5l5-5 5 5M5 4h14"/></svg><span class="t">Restaurar desde un respaldo<small>Agrega lo que falte; no borra nada</small></span></button>
     </div>
-    <p class="sexpl">El respaldo va cifrado con tu clave de respaldo y tu código. Puedes guardarlo en tu computadora, en una USB o en la nube: sin las dos cosas nadie lo puede abrir.</p>
+    <p class="sexpl">El respaldo va cifrado con tu clave de respaldo. Puedes guardarlo en tu computadora, en una USB o en la nube: sin la clave nadie lo puede abrir.</p>
   </div>
   <div class="sgroup">
     <h2>Seguridad</h2>
     <div class="rows">
-      <button class="row go" id="sCode"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11h1M12 11h0M15.5 11h0M8.5 14.5h0M12 14.5h0M15.5 14.5h0M8.5 18h0M12 18h0M15.5 18h0"/></svg><span class="t"><span id="sCodeT">Cambiar código</span><small>El que va junto con tu clave de respaldo</small></span></button>
       <button class="row go" id="sRk"><svg class="i" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H21M17.5 12v3M20.5 12v2"/></svg><span class="t">Cambiar clave de respaldo<small>La de Proton Pass que cifra tus respaldos</small></span></button>
       <div class="row" style="display:block"><div class="t">Cerrar sola si no la usas en
         <div class="seg" id="sAuto" role="group" aria-label="Cerrar por inactividad">
@@ -156,7 +155,7 @@
       <div class="row"><span class="t">Disfraz<small>Por fuera es una página para iniciar sesión</small></span><span class="v">Activado</span></div>
       <div class="row"><span class="t">Conexión a internet<small>La página tiene prohibido conectarse a cualquier lado</small></span><span class="v">Bloqueada</span></div>
       <div class="row"><span class="t">Cifrado<small>Cada archivo en bloques de 4 MB</small></span><span class="v">AES-256-GCM</span></div>
-      <div class="row"><span class="t">Llave<small>Sale de tu clave de respaldo y tu código (600,000 vueltas de PBKDF2-SHA256)</small></span><span class="v">256 bits</span></div>
+      <div class="row"><span class="t">Llave<small>Sale de tu clave de respaldo (600,000 vueltas de PBKDF2-SHA256)</small></span><span class="v">256 bits</span></div>
       <div class="row"><span class="t">Motor de cifrado</span><span class="v" id="sEngine"></span></div>
       <div class="row"><span class="t">Dónde se guarda</span><span class="v" id="sStore"></span></div>
       <div class="row"><span class="t">Versión</span><span class="v" id="sVer"></span></div>
@@ -180,6 +179,6 @@
 <input type="file" id="dirPick" webkitdirectory multiple hidden>
 <div id="feedw" hidden><div id="fpista"></div><button id="feedX" type="button" aria-label="Cerrar">✕</button></div>
 
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
