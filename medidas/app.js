@@ -1,6 +1,6 @@
 'use strict';
 'use strict';
-const VERSION='1.7.4 web';
+const VERSION='1.7.5 web';
 const EMBED=(()=>{try{return window.top!==window}catch(e){return true}})();
 const AND=null;
 const nat=(f,v)=>{if(f==='ocupado')pantalla(v)};
@@ -93,6 +93,28 @@ const KV={
   get(k){return this.tx('readonly',s=>s.get(k)).catch(()=>undefined)},
   set(k,v){return this.tx('readwrite',s=>s.put(v,k)).catch(()=>{})},
   clear(){return this.tx('readwrite',s=>s.clear()).catch(()=>{})}
+};
+/* (1.7.5) Copia de las miniaturas en el navegador, para no pedirlas a la carpeta cada vez (eso es lo lento en el teléfono).
+   Se guardan TAL COMO están en la carpeta: cifradas. Sin la clave no se pueden ver. «Olvidar la carpeta» las borra. */
+const MC={
+  db:null,
+  abre(){return this.db||(this.db=new Promise((res,rej)=>{const o=indexedDB.open('medidas-m',1);o.onupgradeneeded=()=>o.result.createObjectStore('m');
+    o.onsuccess=()=>{o.result.onversionchange=()=>{o.result.close();this.db=null};res(o.result)};o.onerror=()=>{this.db=null;rej(o.error)}}))},
+  async tx(modo,fn){const d=await this.abre();return new Promise((res,rej)=>{const t=d.transaction('m',modo),r=fn(t.objectStore('m'));t.oncomplete=()=>res(r&&r.result);t.onerror=t.onabort=()=>rej(t.error)})},
+  get(id){return this.tx('readonly',s=>s.get(id)).catch(()=>undefined)},
+  put(id,v){return this.tx('readwrite',s=>s.put(v,id)).then(()=>true,()=>false)},
+  del(ids){return this.tx('readwrite',s=>{for(const id of ids)s.delete(id)}).catch(()=>{})},
+  clear(){return this.tx('readwrite',s=>s.clear()).catch(()=>{})},
+  async llena(){   // ya adentro y sin estorbar: copia las que falten y quita las que ya no existen
+    const ep=A.epoch,ks=await this.tx('readonly',s=>s.getAllKeys()).catch(()=>null);if(!ks||ep!==A.epoch)return;
+    const hay=new Set(ks),sobran=ks.filter(k=>!S.m.has(k));if(sobran.length)await this.del(sobran);
+    const faltan=A.list.filter(x=>x.it.thumb&&!hay.has(x.it.id));let lleno=false;
+    await pool(faltan,3,async x=>{
+      while(ep===A.epoch&&!lleno&&(TQ.run||TQ.q.length||A.busy||V.i!==-1))await sleep(250);
+      if(ep!==A.epoch||lleno||!S.m.has(x.it.id))return;
+      try{const ct=await x.it.thumb.ct;if(ep===A.epoch&&S.m.has(x.it.id)&&!await this.put(x.it.id,{iv:x.it.thumb.iv,ct}))lleno=true}catch(e){}
+    });
+  }
 };
 function xorInto(a,u){for(let i=0;i<u.length;i++)a[i]^=u[i]}
 const S={
@@ -206,7 +228,7 @@ const S={
     const w=this.w.get(id);if(w){this.w.delete(id);for(const p of w.p)await this.quitar(p.f);return}
     const it=this.m.get(id);if(!it)return;
     if(this.ro)throw new Error('Chrome no dio permiso para cambiar la carpeta.');
-    this.m.delete(id);for(const p of it.p)this.borrar.add(p.f);this.marca();
+    this.m.delete(id);MC.del([id]);for(const p of it.p)this.borrar.add(p.f);this.marca();
   },
   marca(){
     if(this.ro){toast('No se guardó: Chrome solo puede leer la carpeta.');return}
@@ -551,7 +573,7 @@ async function enterGallery(){
   nat('seguro',true);
   A.epoch++;A.lastAct=Date.now();
   await loadList();await loadOrg();await loadNotes();A.cat=null;A.pickCover=null;A.tab='fotos';$('#nSearch').value='';render();
-  await openDoor();
+  await openDoor();setTimeout(()=>{if(A.key)MC.llena()},1500);
 }
 function lock(){
   if(!A.key)return;
@@ -944,8 +966,10 @@ const TQ={q:[],run:0};
 const FULL_MAX=40;
 function needThumb(id,img){TQ.q.push([id,img]);pumpThumbs()}
 function pumpThumbs(){
-  while(TQ.run<12&&TQ.q.length){   // (1.7.4) 12 a la vez, y primero la última que se pidió: lo que está en pantalla ahora
-    const[id,img]=TQ.q.pop();if(!img.isConnected)continue;TQ.run++;
+  while(TQ.run<12&&TQ.q.length){   // 12 a la vez; (1.7.5) primero lo que está en pantalla, de arriba a abajo, y luego lo más cercano
+    let k=-1,mejor=Infinity;TQ.q=TQ.q.filter(e=>e[1].isConnected);
+    TQ.q.forEach((e,i)=>{const r=e[1].getBoundingClientRect(),d=r.bottom<=0?1e5-r.bottom:r.top>=innerHeight?1e5+r.top-innerHeight:r.top;if(d<mejor){mejor=d;k=i}});
+    if(k<0)break;const[id,img]=TQ.q.splice(k,1)[0];TQ.run++;
     (async()=>{try{const x=A.byId.get(id);if(!x)return;const u=await thumbURL(x);if(u&&img.isConnected){img.onload=()=>img.classList.add('on');img.src=u}}catch(e){}finally{TQ.run--;pumpThumbs()}})();
   }
 }
@@ -953,7 +977,9 @@ async function thumbURL(x){
   const id=x.it.id;if(A.thumbs.has(id))return A.thumbs.get(id);
   if(!x.it.thumb||!A.key)return null;
   const ep=A.epoch;
-  const pt=await C.dec(A.key,x.it.thumb.iv,x.it.thumb.ct,aadThumb(id));
+  const key=A.key,iv=x.it.thumb.iv,g=await MC.get(id);let pt=null;
+  if(g&&g.iv.length===iv.length&&g.iv.every((b,i)=>b===iv[i]))pt=await C.dec(key,iv,g.ct,aadThumb(id)).catch(()=>null);
+  if(!pt){const ct=await x.it.thumb.ct;pt=await C.dec(key,iv,ct,aadThumb(id));if(ep===A.epoch&&S.m.has(id))MC.put(id,{iv,ct})}
   if(ep!==A.epoch)return null;
   const u=URL.createObjectURL(new Blob([pt],{type:'image/jpeg'}));A.thumbs.set(id,u);return u;
 }
@@ -1603,7 +1629,7 @@ $('#sWipe').addEventListener('click',async()=>{
   const v=await sheet({title:'¿Olvidar la carpeta aquí?',body:'<p>Este navegador deja de recordar qué carpeta usas. Tus fotos y videos <b>no se borran</b>: siguen cifrados en la carpeta.</p><p>La próxima vez tendrás que elegirla y escribir tu clave.</p>',
     actions:[{label:'Olvidar',kind:'danger',value:1},{label:'Cancelar',value:0}]});
   if(v!==1||!A.key)return;
-  await S.guardar();await KV.clear();lock();
+  await S.guardar();await KV.clear();lock();await MC.clear();
 });
 
 /* ---------------- Respaldo ---------------- */
