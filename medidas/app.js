@@ -1,6 +1,6 @@
 'use strict';
 'use strict';
-const VERSION='1.7.3 web';
+const VERSION='1.7.4 web';
 const EMBED=(()=>{try{return window.top!==window}catch(e){return true}})();
 const AND=null;
 const nat=(f,v)=>{if(f==='ocupado')pantalla(v)};
@@ -99,12 +99,16 @@ const S={
   mem:false,ro:false,dir:null,F:null,nombres:null,h:null,m:new Map(),org:null,notas:null,bk:null,rep:[],mios:[],
   w:new Map(),borrar:new Set(),sucio:false,t:0,cad:Promise.resolve(),arreglados:new Map(),
   /* ---- abrir ---- */
+  // (1.7.4) Pedirle un archivo a la carpeta es lo lento en el teléfono: el que ya se abrió se recuerda hasta cerrar la página.
+  // Las partes cifradas no cambian después de escritas; si aquí se escribe o se borra una, se olvida.
+  ab:new Map(),
+  recuerda(F){this.ab.clear();return n=>{let p=this.ab.get(n);if(!p){p=F(n).then(f=>{if(!f)this.ab.delete(n);return f},e=>{this.ab.delete(n);throw e});this.ab.set(n,p)}return p}},
   async elegir(){   // necesita un toque de la persona
     await this.cad;this.nombres=null;this.ro=false;
     if(!window.showDirectoryPicker){   // Chrome sin permiso de carpetas: se elige cada vez y no se puede guardar
       const i=$('#dirPick'),fs=await new Promise(r=>{i.value='';i.onchange=()=>r([...i.files]);i.oncancel=()=>r([]);i.click()});
       if(!fs.length)throw new Error('No se eligió carpeta.');
-      const m=new Map(fs.map(f=>[f.name,f]));this.ro=true;this.dir=null;this.nombres=[...m.keys()];this.F=async n=>m.get(n)||null;return;
+      const m=new Map(fs.map(f=>[f.name,f]));this.ro=true;this.dir=null;this.nombres=[...m.keys()];this.ab.clear();this.F=async n=>m.get(n)||null;return;
     }
     let d=await KV.get('dir');
     if(d){
@@ -118,7 +122,7 @@ const S={
       catch(e){if(e.name==='AbortError')throw new Error('No se eligió carpeta.');throw new Error('No se pudo usar esa carpeta.')}
       await KV.set('dir',d);
     }
-    this.dir=d;this.F=async n=>{try{return await(await d.getFileHandle(n)).getFile()}catch(e){if(e.name==='NotFoundError')return null;throw e}};
+    this.dir=d;this.F=this.recuerda(async n=>{try{return await(await d.getFileHandle(n)).getFile()}catch(e){if(e.name==='NotFoundError')return null;throw e}});
   },
   async leer(){
     if(!this.nombres){this.nombres=[];try{for await(const n of this.dir.keys())this.nombres.push(n)}catch(e){await KV.set('dir',undefined);throw new Error('No se encontró la carpeta. Toca otra vez para elegirla.')}}
@@ -176,11 +180,11 @@ const S={
   async setMeta(m){await KV.set('prefs',{autolock:m.autolock,noReminder:m.noReminder,lastBackup:m.lastBackup});if(m.bk!==this.bk){this.bk=m.bk;this.marca()}},
   async escribir(nombre,blob){
     if(this.ro)throw new Error('Chrome no dio permiso para guardar en la carpeta.');
-    const fh=await this.dir.getFileHandle(nombre,{create:true}),w=await fh.createWritable();
+    this.ab.delete(nombre);const fh=await this.dir.getFileHandle(nombre,{create:true}),w=await fh.createWritable();
     try{await w.write(blob);await w.close()}catch(e){try{await w.abort()}catch(_){}throw e}
     if((await fh.getFile()).size!==blob.size)throw new Error('El archivo quedó incompleto.');
   },
-  async quitar(n){try{await this.dir.removeEntry(n)}catch(e){}},
+  async quitar(n){this.ab.delete(n);try{await this.dir.removeEntry(n)}catch(e){}},
   // Archivo nuevo: nuevo(id, miniatura) → putChunk por cada bloque → putItem
   nuevo(id,th){this.w.set(id,{thumb:th,tag:'w'+hex(rnd(5)),p:[],bs:th?[new Blob([th.ct])]:[]})},
   async parte(id,w){const b=new Blob(w.bs),f=`bv-${id}-${w.tag}-${w.p.length}.bvp`;w.p.push({f,len:b.size,n:w.bs.length});w.bs=[];await this.escribir(f,b)},
@@ -250,7 +254,7 @@ const VID={ok:false,memo:new Map(),
   trozo(x,i){
     const k=x.it.id+':'+i;if(this.memo.has(k)){const v=this.memo.get(k);this.memo.delete(k);this.memo.set(k,v);return v}
     const c=x.it.chunks,key=A.key,p=S.getChunk(k).then(b=>b.arrayBuffer()).then(u=>C.dec(key,c[i].iv,u,aadChunk(x.it.id,i,c.length)));
-    this.memo.set(k,p);p.catch(()=>this.memo.delete(k));if(this.memo.size>8)this.memo.delete(this.memo.keys().next().value);return p;
+    this.memo.set(k,p);p.catch(()=>this.memo.delete(k));if(this.memo.size>16)this.memo.delete(this.memo.keys().next().value);return p;
   },
   tipo:x=>x.m.type==='video/quicktime'?'video/mp4':x.m.type,
   url(x){return this.ok&&navigator.serviceWorker.controller?.scriptURL===new URL('sw.js',location).href?'v/'+x.it.id:null}
@@ -936,10 +940,12 @@ function render(){
   updateBanner();
 }
 const TQ={q:[],run:0};
+// (1.7.4) Las fotos ya abiertas se quedan descifradas en memoria hasta cerrar la página. El tope es para que el teléfono no se quede sin memoria.
+const FULL_MAX=40;
 function needThumb(id,img){TQ.q.push([id,img]);pumpThumbs()}
 function pumpThumbs(){
-  while(TQ.run<4&&TQ.q.length){
-    const[id,img]=TQ.q.shift();TQ.run++;
+  while(TQ.run<12&&TQ.q.length){   // (1.7.4) 12 a la vez, y primero la última que se pidió: lo que está en pantalla ahora
+    const[id,img]=TQ.q.pop();if(!img.isConnected)continue;TQ.run++;
     (async()=>{try{const x=A.byId.get(id);if(!x)return;const u=await thumbURL(x);if(u&&img.isConnected){img.onload=()=>img.classList.add('on');img.src=u}}catch(e){}finally{TQ.run--;pumpThumbs()}})();
   }
 }
@@ -1279,7 +1285,7 @@ function clearStage(){
   if(V.vurl){URL.revokeObjectURL(V.vurl);V.vurl=null}
   stage.textContent='';V.el=null;V.ph=null;V.vblob=null;
 }
-function cacheFull(id,u){A.full.set(id,u);while(A.full.size>6){const[k,v]=A.full.entries().next().value;if(k===V.list[V.i]?.it.id)break;URL.revokeObjectURL(v);A.full.delete(k)}}
+function cacheFull(id,u){A.full.set(id,u);while(A.full.size>FULL_MAX){const[k,v]=A.full.entries().next().value;if(k===V.list[V.i]?.it.id)break;URL.revokeObjectURL(v);A.full.delete(k)}}
 async function showAt(i,from=0){
   if(i<0||i>=V.list.length)return;
   const ep=++V.ep;V.i=i;clearStage();resetZoom();
