@@ -1,6 +1,6 @@
 'use strict';
 'use strict';
-const VERSION='1.7.2 web';
+const VERSION='1.7.3 web';
 const EMBED=(()=>{try{return window.top!==window}catch(e){return true}})();
 const AND=null;
 const nat=(f,v)=>{if(f==='ocupado')pantalla(v)};
@@ -393,6 +393,11 @@ async function quitaCodigo(raw,clave){   // true = la carpeta quedó sin código
   A.meta.bk=bk;await S.setMeta(A.meta);return true;
 }
 $('#eLogo').addEventListener('click',()=>entrar());
+// (1.7.3) Toque largo: el teléfono vibra y no lo cuenta como toque. Se anota y se entra al soltar el dedo
+// (elegir la carpeta necesita que el dedo ya se haya levantado).
+{let largo=0;const lg=$('#eLogo'),suelta=()=>{if(largo&&Date.now()-largo<15000){largo=0;entrar()}};
+  lg.addEventListener('contextmenu',e=>{e.preventDefault();largo=Date.now()});
+  lg.addEventListener('touchend',suelta);lg.addEventListener('pointerup',suelta);lg.addEventListener('mouseup',suelta)}
 async function entrar(){
   const t=$('#ePas').value;if(E.ocupada||!t||(!E.clave&&$('#eUsu').value))return;
   E.ocupada=true;aviso('');$('#eLogo').classList.add('carga');let raw=null,clave=E.clave,sin=false,sobre=false,quito=false;
